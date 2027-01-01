@@ -31,6 +31,7 @@ const CAMPOS = {
   sinopse: texto,
   cartaz: (v) => texto(v) && /^(\/[\w-]+\.\w+)?$/.test(v),
   dataVista: (v) => v === '' || dataValida(v),
+  onde: (v) => v == null || ['', 'cinema', 'streaming'].includes(v), // ausente em backups antigos
   nota: (v) => v === null || (typeof v === 'number' && v >= 0.5 && v <= 5 && Number.isInteger(v * 2)),
   comentarios: texto,
   premios: (v) => v == null || premiosValidos(v), // ausente em backups antigos

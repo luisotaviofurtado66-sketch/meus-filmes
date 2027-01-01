@@ -23,6 +23,7 @@ export function calcular(registros) {
     media: notas.length ? somar(notas) / notas.length : null,
     porAno: contar(registros, (r) => [r.dataVista.slice(0, 4) || 'No date'])
       .sort((a, b) => b[0].localeCompare(a[0])),
+    porLugar: maisVistos(contar(registros, (r) => [r.onde ?? ''])),
     porGenero: maisVistos(contar(registros, (r) => r.generos)),
     porDiretor: maisVistos(contar(registros, (r) => r.diretores)),
   };
