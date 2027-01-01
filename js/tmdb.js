@@ -10,7 +10,7 @@ const IMAGENS = 'https://image.tmdb.org/t/p';
 export class ErroTmdb extends Error {}
 
 async function consultar(caminho, parametros = {}, { sinal, chave = lerChave() } = {}) {
-  if (!chave) throw new ErroTmdb('Falta a chave do TMDB. Cadastre-a em Ajustes.');
+  if (!chave) throw new ErroTmdb('The TMDB key is missing. Add it in Settings.');
 
   const url = new URL(API + caminho);
   for (const [nome, valor] of Object.entries(parametros)) url.searchParams.set(nome, valor);
@@ -26,12 +26,12 @@ async function consultar(caminho, parametros = {}, { sinal, chave = lerChave() }
     resposta = await fetch(url, { headers, signal: sinal, cache: 'no-store' });
   } catch (erro) {
     if (erro.name === 'AbortError') throw erro;
-    throw new ErroTmdb('Não consegui falar com o TMDB. Verifique a internet.');
+    throw new ErroTmdb('Could not reach TMDB. Check your internet connection.');
   }
-  if (resposta.status === 401) throw new ErroTmdb('O TMDB recusou a chave. Confira-a em Ajustes.');
-  if (resposta.status === 404) throw Object.assign(new ErroTmdb('O TMDB não encontrou esse filme.'), { status: 404 });
-  if (resposta.status === 429) throw new ErroTmdb('Muitas consultas seguidas. Espere um pouco e tente de novo.');
-  if (!resposta.ok) throw new ErroTmdb(`O TMDB respondeu com erro ${resposta.status}. Tente mais tarde.`);
+  if (resposta.status === 401) throw new ErroTmdb('TMDB rejected the key. Check it in Settings.');
+  if (resposta.status === 404) throw Object.assign(new ErroTmdb('TMDB could not find this movie.'), { status: 404 });
+  if (resposta.status === 429) throw new ErroTmdb('Too many requests in a row. Wait a moment and try again.');
+  if (!resposta.ok) throw new ErroTmdb(`TMDB answered with error ${resposta.status}. Try again later.`);
   return resposta.json();
 }
 

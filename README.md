@@ -1,6 +1,6 @@
-# Meus Filmes
+# Meus Filmes (My Movies)
 
-Diário pessoal dos filmes que vi, instalável no celular (PWA). Busca os dados no TMDB, em inglês, e guarda tudo só no aparelho.
+Diário pessoal dos filmes que vi, instalável no celular (PWA). A interface e os dados são em inglês. Os dados vêm do TMDB, as premiações vêm do Wikidata, e o app guarda tudo só no aparelho.
 
 ## Publicar no GitHub Pages
 
@@ -12,7 +12,7 @@ Diário pessoal dos filmes que vi, instalável no celular (PWA). Busca os dados 
 
 1. Abra o endereço no celular e instale: no Android, menu do Chrome → *Adicionar à tela inicial*; no iPhone, Safari → *Compartilhar* → *Adicionar à Tela de Início*. No iPhone, instale **antes** de registrar filmes.
 2. Crie uma chave gratuita em <https://www.themoviedb.org/settings/api>.
-3. No app, abra **Ajustes**, cole a chave e toque em **Testar e salvar**.
+3. No app, abra **Settings**, cole a chave e toque em **Test and save**.
 
 ## Cuidados
 
