@@ -57,7 +57,7 @@ Só cores, tamanhos e posições, sem lógica. As cores são variáveis no topo 
 É a `FILE-CONTROL` com as rotinas de `READ`, `WRITE` e `DELETE`. O IndexedDB se parece com um arquivo `INDEXED` (VSAM KSDS) com `RECORD KEY IS ID`. As gravações usam transação: ou tudo entra, ou nada entra. A chave do TMDB fica em outro lugar, o `localStorage`, longe dos filmes.
 
 ### `js/tmdb.js` — conversa com o TMDB
-É como um subprograma que recebe um título e devolve uma lista. Ele monta o endereço, envia a chave, trata erros e converte a resposta para o nosso leiaute de registro. Só este módulo fala com a API.
+É como um subprograma que recebe um título e devolve uma lista. Ele monta o endereço, envia a chave, trata erros e converte a resposta para o nosso leiaute de registro. Só este módulo fala com a API. Se um nome vier em outro alfabeto, usa a versão em inglês; se ela também vier em cirílico, converte letra por letra com uma tabela, como um `INSPECT CONVERTING` em que uma letra pode virar várias (`ж` → `zh`).
 
 ### `js/backup.js` — exportar e importar
 `CAMPOS` é o leiaute com a regra de cada campo, como uma crítica de entrada em lote. Na exportação, só saem os campos do leiaute, por isso a chave não vai junto. Na importação, um erro recusa o lote inteiro. A mescla é um *balanced line* por `ID`: o novo entra; no repetido, vale o alterado por último; nada é apagado. Por consequência, um filme que você excluiu volta se importar um backup antigo que o contenha.

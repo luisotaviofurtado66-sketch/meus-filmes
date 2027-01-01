@@ -532,10 +532,16 @@ async function navegar() {
 
 // Os termos do TMDB não permitem guardar dados deles por mais de 6 meses. Ao
 // abrir, o app renova o que tem mais de 5, sem tocar na data, nota e comentários.
+// Uma única vez, renova também os registros feitos quando o app ainda guardava
+// nomes em outros alfabetos; a marca abaixo indica que isso já foi feito.
+const MARCA_NOMES = 'meus-filmes:nomes-latinos';
+
 async function renovarDadosAntigos() {
   if (!banco.lerChave() || !navigator.onLine) return;
+  const corrigirNomes = !localStorage.getItem(MARCA_NOMES);
   const limite = Date.now() - 150 * 24 * 60 * 60 * 1000;
-  const antigos = (await banco.lerTodos()).filter((r) => r.tmdbEm < limite);
+  const antigos = (await banco.lerTodos()).filter((r) => r.tmdbEm < limite
+    || (corrigirNomes && [r.titulo, ...r.diretores, ...r.elenco].some(tmdb.temOutroAlfabeto)));
   for (const { id, tmdbId, cartaz: cartazAntigo } of antigos) {
     let filme;
     try {
@@ -548,6 +554,7 @@ async function renovarDadosAntigos() {
     if (atual) await banco.gravar({ ...atual, ...filme });
     if (cartazAntigo) await apagarCartazGuardado(cartazAntigo);
   }
+  localStorage.setItem(MARCA_NOMES, 'sim');
 }
 
 async function apagarCartazGuardado(caminho) {
