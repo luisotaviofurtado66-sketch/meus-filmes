@@ -1,0 +1,169 @@
+/* Aparência do app. As cores ficam nas variáveis abaixo;
+   o tema escuro só troca os valores delas. */
+:root {
+  color-scheme: light dark;
+  --fundo: #f3f4f7;
+  --papel: #ffffff;
+  --tinta: #171922;
+  --tinta-fraca: #595d6b;
+  --linha: #d5d8e0;
+  --destaque: #a3162e;
+  --sobre-destaque: #ffffff;
+  --estrela: #b87900;
+  --estrela-vazia: #cfd2da;
+  --barra: #2a78d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #12131a;
+    --papel: #1d1f29;
+    --tinta: #f0f1f5;
+    --tinta-fraca: #a9adbb;
+    --linha: #353847;
+    --destaque: #ff8793;
+    --sobre-destaque: #2b0209;
+    --estrela: #f5b93d;
+    --estrela-vazia: #444859;
+    --barra: #3987e5;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--tinta);
+  font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow-wrap: break-word;
+}
+main {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: calc(1rem + env(safe-area-inset-top)) 1rem calc(6rem + env(safe-area-inset-bottom));
+  outline: none;
+}
+h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 1rem; text-wrap: balance; }
+h2 { font-size: 1.1rem; line-height: 1.3; margin: 2rem 0 .6rem; }
+p { margin: 0 0 .8rem; }
+a { color: var(--destaque); }
+.fraco { color: var(--tinta-fraca); font-size: .9rem; }
+:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
+main:focus-visible { outline: none; }
+
+/* Barra de navegação, fixa embaixo, ao alcance do polegar */
+nav {
+  position: fixed; inset: auto 0 0; z-index: 2;
+  display: flex; justify-content: center;
+  background: var(--papel);
+  border-top: 1px solid var(--linha);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+nav a {
+  flex: 1; max-width: 8rem; min-height: 3.6rem;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: .75rem; text-decoration: none; color: var(--tinta-fraca);
+}
+nav a[aria-current] { color: var(--destaque); font-weight: 650; }
+nav a:focus-visible { outline-offset: -4px; }
+nav svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+/* Campos e botões */
+label, legend { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .3rem; padding: 0; }
+input, select, textarea, button, .botao { font: inherit; }
+input:not([type=radio]):not([type=file]), select, textarea {
+  width: 100%; min-width: 0; min-height: 2.9rem; padding: .55rem .75rem;
+  color: var(--tinta); background: var(--papel);
+  border: 1px solid var(--linha); border-radius: .5rem;
+}
+textarea { min-height: 7rem; resize: vertical; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.campo { margin-bottom: 1.1rem; }
+button, .botao {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 2.9rem; padding: .5rem 1.1rem; cursor: pointer;
+  border: 1px solid var(--linha); border-radius: .5rem;
+  background: var(--papel); color: var(--tinta);
+  font-weight: 600; text-decoration: none;
+}
+.principal { background: var(--destaque); border-color: var(--destaque); color: var(--sobre-destaque); }
+.perigo { color: var(--destaque); }
+button:disabled { opacity: .55; cursor: default; }
+.botoes { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1rem 0; }
+
+/* Lista */
+.filtros { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: .6rem 0 1rem; }
+.filtros label { font-weight: 400; font-size: .8rem; color: var(--tinta-fraca); margin: 0; }
+.filtros select { font-size: 1rem; } /* abaixo disso o iPhone dá zoom ao tocar */
+@media (min-width: 38rem) { .filtros { grid-template-columns: repeat(4, 1fr); } }
+.grade {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: 1.1rem .8rem;
+  grid-template-columns: repeat(auto-fill, minmax(6.3rem, 1fr));
+}
+.grade a { display: block; color: inherit; text-decoration: none; font-size: .88rem; line-height: 1.3; }
+.grade strong, .grade .fraco { display: block; }
+.grade .fraco { font-size: .8rem; }
+.cartaz {
+  display: flex; align-items: center; justify-content: center;
+  aspect-ratio: 2 / 3; width: 100%; margin-bottom: .4rem; padding: 0;
+  overflow: hidden; border-radius: .4rem;
+  background: var(--linha); color: var(--tinta-fraca);
+  font-size: .8rem; text-align: center;
+}
+.cartaz img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Resultados da busca no TMDB */
+.resultados { list-style: none; margin: 1rem 0; padding: 0; }
+.resultados a {
+  display: grid; grid-template-columns: 3.6rem 1fr; gap: .9rem; align-items: center;
+  padding: .6rem 0; border-bottom: 1px solid var(--linha);
+  color: inherit; text-decoration: none;
+}
+.resultados .cartaz { margin: 0; font-size: .65rem; }
+.resultados strong, .resultados .fraco { display: block; }
+
+/* Ficha do filme */
+.ficha { display: grid; grid-template-columns: minmax(7rem, 12rem) 1fr; gap: 1rem; margin-bottom: 1rem; }
+.ficha h1 { margin-bottom: .3rem; }
+dl { margin: 0 0 1rem; }
+dt { font-size: .85rem; color: var(--tinta-fraca); }
+dd { margin: 0 0 .7rem; }
+.comentario { white-space: pre-wrap; }
+
+/* Estrelas: uma camada cinza e, por cima, a dourada cortada na largura da nota */
+.estrelas { position: relative; display: inline-block; line-height: 1; white-space: nowrap; color: var(--estrela-vazia); }
+.estrelas .cheias { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: var(--estrela); }
+.entrada-nota { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; }
+.entrada-nota .estrelas { font-size: 2.5rem; }
+.metades { position: absolute; inset: 0; display: flex; }
+.metades label { flex: 1; margin: 0; cursor: pointer; position: relative; border-radius: .2rem; }
+.metades input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.metades label:has(:focus-visible) { outline: 3px solid var(--destaque); }
+
+/* Estatísticas */
+.numeros { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin: 0; }
+@media (min-width: 38rem) { .numeros { grid-template-columns: repeat(4, 1fr); } }
+.numeros div { background: var(--papel); border: 1px solid var(--linha); border-radius: .6rem; padding: .8rem; }
+.numeros dd { font-size: 1.6rem; font-weight: 650; line-height: 1.2; margin: 0; }
+.barras { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.barras th { width: 38%; text-align: left; font-weight: 400; font-size: .9rem; line-height: 1.25; padding: .3rem .7rem .3rem 0; }
+.barras td { padding: 0; }
+.barra { display: flex; align-items: center; gap: .5rem; font-size: .9rem; font-variant-numeric: tabular-nums; padding-right: 2.5rem; }
+.barra i { display: block; flex: none; height: .9rem; min-width: 2px; background: var(--barra); border-radius: 0 4px 4px 0; }
+
+/* Atribuição ao TMDB */
+.tmdb { border-top: 1px solid var(--linha); margin-top: 2rem; padding-top: 1rem; }
+.tmdb img { display: block; height: 1.3rem; width: auto; margin-bottom: .7rem; }
+
+/* Aviso passageiro */
+#aviso {
+  position: fixed; z-index: 3; left: 50%; transform: translateX(-50%);
+  bottom: calc(4.6rem + env(safe-area-inset-bottom));
+  width: max-content; max-width: calc(100vw - 2rem);
+  padding: .7rem 1rem; border-radius: .5rem;
+  background: var(--tinta); color: var(--fundo);
+  pointer-events: none; /* o toque passa para o botão que estiver embaixo */
+}
+#aviso:empty { display: none; }
+.erro { color: var(--destaque); font-weight: 600; }
