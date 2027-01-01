@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Meus Filmes</title>
+  <meta name="description" content="Diário pessoal dos filmes que vi.">
+  <!-- Política de segurança: o navegador só aceita código deste site e só
+       conversa com o TMDB. Qualquer outro endereço é bloqueado. -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' https://image.tmdb.org; connect-src 'self' https://api.themoviedb.org https://image.tmdb.org; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f3f4f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#12131a" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icones/icone-180.png">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <!-- O conteúdo de <main> é montado pelo js/app.js conforme a tela. -->
+  <main id="tela" tabindex="-1"></main>
+
+  <nav aria-label="Principal">
+    <a href="#/" data-aba="lista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Filmes</a>
+    <a href="#/adicionar" data-aba="adicionar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar</a>
+    <a href="#/estatisticas" data-aba="estatisticas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V4M19 20v-5"/></svg>Estatísticas</a>
+    <a href="#/config" data-aba="config"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Ajustes</a>
+  </nav>
+
+  <div id="aviso" role="status" aria-live="polite"></div>
+  <noscript>Este aplicativo precisa de JavaScript ligado.</noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
