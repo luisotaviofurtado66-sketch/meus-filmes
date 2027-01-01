@@ -1,8 +1,8 @@
 {
-  "name": "Meus Filmes",
-  "short_name": "Meus Filmes",
-  "description": "Diário pessoal dos filmes que vi.",
-  "lang": "pt-BR",
+  "name": "My Movies",
+  "short_name": "My Movies",
+  "description": "A personal diary of the movies I have seen.",
+  "lang": "en",
   "id": "./",
   "start_url": "./",
   "scope": "./",

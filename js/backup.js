@@ -14,6 +14,9 @@ const dataValida = (v) => {
   return !isNaN(d) && d.toISOString().startsWith(v);
 };
 
+const premiosValidos = (p) => Number.isInteger(p.em) && Array.isArray(p.lista) && p.lista.every((i) =>
+  i && texto(i.nome) && inteiroOuNulo(i.ano) && typeof i.venceu === 'boolean' && listaDeTextos(i.quem));
+
 // Leiaute do registro: nome do campo e a regra que ele precisa cumprir.
 const CAMPOS = {
   id: (v) => texto(v) && /^[\w-]{1,64}$/.test(v),
@@ -30,12 +33,13 @@ const CAMPOS = {
   dataVista: (v) => v === '' || dataValida(v),
   nota: (v) => v === null || (typeof v === 'number' && v >= 0.5 && v <= 5 && Number.isInteger(v * 2)),
   comentarios: texto,
+  premios: (v) => v == null || premiosValidos(v), // ausente em backups antigos
   tmdbEm: (v) => Number.isInteger(v) && v > 0,
   alteradoEm: (v) => Number.isInteger(v) && v > 0,
 };
 
 const soCamposConhecidos = (registro) =>
-  Object.fromEntries(Object.keys(CAMPOS).map((campo) => [campo, registro[campo]]));
+  Object.fromEntries(Object.keys(CAMPOS).map((campo) => [campo, registro[campo] ?? null]));
 
 export function montarBackup(registros) {
   return JSON.stringify({
@@ -52,18 +56,18 @@ export function lerBackup(conteudo) {
   try {
     dados = JSON.parse(conteudo.replace(/^\uFEFF/, ''));
   } catch {
-    throw new Error('Este arquivo não é um backup: não consegui lê-lo.');
+    throw new Error('This file is not a backup: it could not be read.');
   }
   if (dados?.formato !== FORMATO || !Array.isArray(dados.registros)) {
-    throw new Error('Este arquivo não é um backup do Meus Filmes.');
+    throw new Error('This file is not a My Movies backup.');
   }
   if (dados.versao !== VERSAO) {
-    throw new Error('Este backup é de uma versão diferente do app.');
+    throw new Error('This backup comes from a different version of the app.');
   }
   dados.registros.forEach((registro, i) => {
     for (const [campo, regra] of Object.entries(CAMPOS)) {
       if (!regra(registro?.[campo])) {
-        throw new Error(`Backup recusado: registro ${i + 1}, campo "${campo}" inválido. Nada foi importado.`);
+        throw new Error(`Backup rejected: entry ${i + 1} has an invalid "${campo}" field. Nothing was imported.`);
       }
     }
   });

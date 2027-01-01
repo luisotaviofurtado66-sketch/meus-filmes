@@ -31,6 +31,7 @@ Cada vez que você vê um filme, um registro é gravado. Em COBOL, seria mais ou
    05 DATA-VISTA      AAAA-MM-DD, ou vazio
    05 NOTA            0,5 a 5, ou nulo
    05 COMENTARIOS
+   05 PREMIOS         (tabela: nome, ano, venceu, quem) e data da busca
    05 TMDB-EM         quando os dados vieram do TMDB
    05 ALTERADO-EM     quando você mexeu no registro pela última vez
 ```
@@ -40,7 +41,7 @@ Um filme visto duas vezes gera dois registros, com `ID` diferentes e o mesmo `TM
 ## Arquivo por arquivo
 
 ### `index.html` — o formulário vazio
-Lembra a `SCREEN SECTION`: define a moldura, com a área central e os quatro botões de baixo. A área central começa vazia; o `app.js` a preenche. Traz também uma regra de segurança que só permite conversar com o TMDB.
+Lembra a `SCREEN SECTION`: define a moldura, com a área central e os quatro botões de baixo. A área central começa vazia; o `app.js` a preenche. Traz também uma regra de segurança que só permite conversar com o TMDB e o Wikidata.
 
 ### `estilo.css` — a aparência
 Só cores, tamanhos e posições, sem lógica. As cores são variáveis no topo do arquivo; o tema escuro troca os valores. Para mudar a cor do app, altere `--destaque` (ela aparece duas vezes: tema claro e escuro).
@@ -51,13 +52,16 @@ Só cores, tamanhos e posições, sem lógica. As cores são variáveis no topo 
 - **Utilidades:** formatar data, número e tempo, e criar elementos na tela (`el`).
 - **Uma função por tela:** `telaLista`, `telaAdicionar`, `telaNovo`, `telaEditar`, `telaFilme`, `telaEstatisticas`, `telaConfig`. Cada uma lê o que precisa e devolve o conteúdo.
 - **`ROTAS` e `navegar`:** funcionam como um `EVALUATE` ou `case`. O final do endereço (`#/estatisticas`, por exemplo) decide qual função chamar.
-- **`renovarDadosAntigos`:** ao abrir, busca de novo os dados do TMDB com mais de 5 meses, pois os termos deles proíbem guardá-los por mais de 6. Sua data, nota e comentários não mudam. Para isso, é preciso abrir o app com internet e chave de vez em quando.
+- **`renovarDadosAntigos`:** ao abrir, busca de novo os dados do TMDB com mais de 5 meses, pois os termos deles proíbem guardá-los por mais de 6. Sua data, nota e comentários não mudam. Também passa para o inglês, uma vez, os registros feitos quando os dados vinham em português. Para isso, é preciso abrir o app com internet e chave de vez em quando.
 
 ### `js/banco.js` — acesso aos dados
 É a `FILE-CONTROL` com as rotinas de `READ`, `WRITE` e `DELETE`. O IndexedDB se parece com um arquivo `INDEXED` (VSAM KSDS) com `RECORD KEY IS ID`. As gravações usam transação: ou tudo entra, ou nada entra. A chave do TMDB fica em outro lugar, o `localStorage`, longe dos filmes.
 
 ### `js/tmdb.js` — conversa com o TMDB
-É como um subprograma que recebe um título e devolve uma lista. Ele monta o endereço, envia a chave, trata erros e converte a resposta para o nosso leiaute de registro. Só este módulo fala com a API.
+É como um subprograma que recebe um título e devolve uma lista. Ele monta o endereço, envia a chave, trata erros e converte a resposta para o nosso leiaute de registro. Só este módulo fala com a API. Os dados vêm sempre em inglês (constante `IDIOMA`). Se um nome ainda vier em cirílico, converte letra por letra com uma tabela, como um `INSPECT CONVERTING` em que uma letra pode virar várias (`ж` → `zh`).
+
+### `js/premios.js` — as premiações
+O TMDB não fornece prêmios, então este módulo consulta o Wikidata, o banco de dados aberto ligado à Wikipédia, pelo código do filme no TMDB. Depois faz uma quebra de controle por prêmio e ano, para juntar linhas repetidas. O resultado fica gravado no registro, no campo `PREMIOS`, e é renovado quando você abre a ficha e ele tem mais de 30 dias. A lista depende do que os voluntários cadastraram e pode estar incompleta.
 
 ### `js/backup.js` — exportar e importar
 `CAMPOS` é o leiaute com a regra de cada campo, como uma crítica de entrada em lote. Na exportação, só saem os campos do leiaute, por isso a chave não vai junto. Na importação, um erro recusa o lote inteiro. A mescla é um *balanced line* por `ID`: o novo entra; no repetido, vale o alterado por último; nada é apagado. Por consequência, um filme que você excluiu volta se importar um backup antigo que o contenha.
@@ -81,5 +85,5 @@ O ícone do app em vários tamanhos e o logotipo oficial do TMDB, que os termos 
 1. Você digita. Após 0,4 segundo de pausa, `telaAdicionar` chama `buscarFilmes`, do `tmdb.js`.
 2. Você toca em um resultado. O endereço vira `#/novo/598` e `navegar` chama `telaNovo`.
 3. `detalhesDoFilme` traz diretor, elenco, duração, gêneros e sinopse.
-4. Você toca em Salvar. O app junta os dados do TMDB com os seus e `banco.gravar` grava o registro.
+4. Você toca em Save. O app junta os dados do TMDB com os seus e `banco.gravar` grava o registro.
 5. O endereço muda para a ficha, e `telaFilme` lê o registro recém-gravado e o mostra.

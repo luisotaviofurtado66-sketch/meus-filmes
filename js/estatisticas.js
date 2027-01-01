@@ -11,7 +11,7 @@ function contar(registros, valoresDe) {
 }
 
 const maisVistos = (lista) =>
-  lista.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR')).slice(0, 8);
+  lista.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'en')).slice(0, 8);
 
 export function calcular(registros) {
   const notas = registros.filter((r) => r.nota !== null).map((r) => r.nota);
@@ -21,7 +21,7 @@ export function calcular(registros) {
     filmes: new Set(registros.map((r) => r.tmdbId)).size,
     minutos: somar(registros.map((r) => r.duracao ?? 0)),
     media: notas.length ? somar(notas) / notas.length : null,
-    porAno: contar(registros, (r) => [r.dataVista.slice(0, 4) || 'Sem data'])
+    porAno: contar(registros, (r) => [r.dataVista.slice(0, 4) || 'No date'])
       .sort((a, b) => b[0].localeCompare(a[0])),
     porGenero: maisVistos(contar(registros, (r) => r.generos)),
     porDiretor: maisVistos(contar(registros, (r) => r.diretores)),

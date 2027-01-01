@@ -6,7 +6,7 @@ const CACHE_APP = PREFIXO + 'app-v1';
 const CACHE_CARTAZES = PREFIXO + 'cartazes-v1';
 const ARQUIVOS = [
   './', 'estilo.css', 'manifest.webmanifest',
-  'js/app.js', 'js/banco.js', 'js/tmdb.js', 'js/backup.js', 'js/estatisticas.js',
+  'js/app.js', 'js/banco.js', 'js/tmdb.js', 'js/premios.js', 'js/backup.js', 'js/estatisticas.js',
   'icones/icone.svg', 'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png', 'icones/tmdb.svg',
 ];
 

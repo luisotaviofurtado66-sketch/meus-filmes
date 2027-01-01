@@ -131,6 +131,13 @@ dt { font-size: .85rem; color: var(--tinta-fraca); }
 dd { margin: 0 0 .7rem; }
 .comentario { white-space: pre-wrap; }
 
+/* Premiações */
+.premios { list-style: none; margin: 0 0 1rem; padding: 0; }
+.premios li { display: grid; grid-template-columns: 3rem 1fr; gap: .5rem; padding: .6rem 0; border-bottom: 1px solid var(--linha); }
+.premios strong, .premios span span { display: block; }
+.premios strong { font-weight: 600; line-height: 1.35; }
+.venceu { color: var(--estrela); font-size: .9rem; font-weight: 650; }
+
 /* Estrelas: uma camada cinza e, por cima, a dourada cortada na largura da nota */
 .estrelas { position: relative; display: inline-block; line-height: 1; white-space: nowrap; color: var(--estrela-vazia); }
 .estrelas .cheias { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: var(--estrela); }
