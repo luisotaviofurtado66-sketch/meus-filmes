@@ -267,7 +267,7 @@ function cabecalho(filme) {
 const dadosDoFilme = (filme) => el('dl', {},
   el('dt', {}, 'Direção'), el('dd', {}, filme.diretores.join(', ') || 'Não informada'),
   el('dt', {}, 'Elenco principal'), el('dd', {}, filme.elenco.join(', ') || 'Não informado'),
-  el('dt', {}, 'Sinopse'), el('dd', {}, filme.sinopse || 'Não disponível em português.'));
+  el('dt', {}, 'Sinopse'), el('dd', {}, filme.sinopse || 'Não disponível.'));
 
 async function telaNovo(tmdbId) {
   const [filme, registros] = await Promise.all([tmdb.detalhesDoFilme(tmdbId), banco.lerTodos()]);
@@ -387,6 +387,8 @@ async function importar(arquivo) {
   if (!confirm(`Importar ${novos.length} registro(s) novo(s) e atualizar ${atualizados.length}? Nada será apagado.`)) return;
   await banco.gravarVarios([...novos, ...atualizados]);
   avisar('Backup importado.');
+  localStorage.removeItem(MARCA_INGLES); // o backup pode trazer dados em português
+  renovarDadosAntigos().catch(console.error);
 }
 
 async function telaConfig() {
@@ -532,16 +534,15 @@ async function navegar() {
 
 // Os termos do TMDB não permitem guardar dados deles por mais de 6 meses. Ao
 // abrir, o app renova o que tem mais de 5, sem tocar na data, nota e comentários.
-// Uma única vez, renova também os registros feitos quando o app ainda guardava
-// nomes em outros alfabetos; a marca abaixo indica que isso já foi feito.
-const MARCA_NOMES = 'meus-filmes:nomes-latinos';
+// Sem a marca abaixo, renova todos: há registros de quando os dados vinham em
+// português. A marca é gravada no fim e retirada ao importar um backup.
+const MARCA_INGLES = 'meus-filmes:dados-em-ingles';
 
 async function renovarDadosAntigos() {
   if (!banco.lerChave() || !navigator.onLine) return;
-  const corrigirNomes = !localStorage.getItem(MARCA_NOMES);
+  const renovarTodos = !localStorage.getItem(MARCA_INGLES);
   const limite = Date.now() - 150 * 24 * 60 * 60 * 1000;
-  const antigos = (await banco.lerTodos()).filter((r) => r.tmdbEm < limite
-    || (corrigirNomes && [r.titulo, ...r.diretores, ...r.elenco].some(tmdb.temOutroAlfabeto)));
+  const antigos = (await banco.lerTodos()).filter((r) => renovarTodos || r.tmdbEm < limite);
   for (const { id, tmdbId, cartaz: cartazAntigo } of antigos) {
     let filme;
     try {
@@ -554,7 +555,8 @@ async function renovarDadosAntigos() {
     if (atual) await banco.gravar({ ...atual, ...filme });
     if (cartazAntigo) await apagarCartazGuardado(cartazAntigo);
   }
-  localStorage.setItem(MARCA_NOMES, 'sim');
+  localStorage.setItem(MARCA_INGLES, 'sim');
+  if (renovarTodos && antigos.length) avisar('Dados dos filmes atualizados para o inglês.');
 }
 
 async function apagarCartazGuardado(caminho) {

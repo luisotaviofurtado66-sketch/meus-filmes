@@ -1,6 +1,6 @@
 # Meus Filmes
 
-Diário pessoal dos filmes que vi, instalável no celular (PWA). Busca os dados no TMDB em português e guarda tudo só no aparelho.
+Diário pessoal dos filmes que vi, instalável no celular (PWA). Busca os dados no TMDB, em inglês, e guarda tudo só no aparelho.
 
 ## Publicar no GitHub Pages
 

@@ -1,7 +1,9 @@
-// TMDB: consultas ao catálogo de filmes, sempre em português do Brasil.
+// TMDB: consultas ao catálogo de filmes, sempre em inglês.
+// A busca também encontra o filme quando você digita o título em português.
 import { lerChave } from './banco.js';
 
 const API = 'https://api.themoviedb.org/3';
+const IDIOMA = 'en-US';
 const IMAGENS = 'https://image.tmdb.org/t/p';
 
 // Erro cuja mensagem já pode ser mostrada na tela.
@@ -39,7 +41,7 @@ const anoDe = (data) => Number(data?.slice(0, 4)) || null;
 
 export async function buscarFilmes(titulo, pagina, sinal) {
   const r = await consultar('/search/movie',
-    { query: titulo, page: pagina, language: 'pt-BR', region: 'BR', include_adult: 'false' }, { sinal });
+    { query: titulo, page: pagina, language: IDIOMA, include_adult: 'false' }, { sinal });
   return {
     temMais: r.page < r.total_pages,
     filmes: r.results.map((f) => ({
@@ -53,7 +55,7 @@ export async function buscarFilmes(titulo, pagina, sinal) {
 }
 
 // Há letras de outro alfabeto (cirílico, japonês, árabe...)? Acentos não contam.
-export const temOutroAlfabeto = (texto) => /(?!\p{Script=Latin})\p{L}/u.test(texto);
+const temOutroAlfabeto = (texto) => /(?!\p{Script=Latin})\p{L}/u.test(texto);
 
 const CIRILICO = {
   а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm',
@@ -68,13 +70,11 @@ const deCirilico = (texto) => [...texto.normalize('NFC')].map((letra) => {
   return letra === letra.toLowerCase() ? troca : troca.charAt(0).toUpperCase() + troca.slice(1);
 }).join('');
 
-// Nome em letras latinas. Tenta, nesta ordem: o nome da consulta em português,
-// o da consulta em inglês, a conversão do cirílico e os apelidos no TMDB.
+// Mesmo em inglês, o TMDB às vezes só tem o nome no alfabeto original. Aqui se
+// tenta a conversão do cirílico e, depois, os apelidos da pessoa no TMDB.
 // Se nada servir, fica o nome original.
-async function nomeLatino(pessoa, nomesEmIngles) {
-  for (const nome of [pessoa.name, nomesEmIngles.get(pessoa.id)]) {
-    if (nome && !temOutroAlfabeto(nome)) return nome;
-  }
+async function nomeLatino(pessoa) {
+  if (!temOutroAlfabeto(pessoa.name)) return pessoa.name;
   const convertido = deCirilico(pessoa.name);
   if (!temOutroAlfabeto(convertido)) return convertido;
   try {
@@ -87,23 +87,15 @@ async function nomeLatino(pessoa, nomesEmIngles) {
 
 // Uma só consulta traz os dados do filme e, com "credits", diretor e elenco.
 export async function detalhesDoFilme(tmdbId) {
-  const f = await consultar(`/movie/${tmdbId}`, { language: 'pt-BR', append_to_response: 'credits' });
+  const f = await consultar(`/movie/${tmdbId}`, { language: IDIOMA, append_to_response: 'credits' });
   const direcao = f.credits.crew.filter((p) => p.job === 'Director');
   const atores = f.credits.cast.slice(0, 6);
 
-  // Só se algo veio em outro alfabeto: consulta também a versão em inglês.
-  let titulo = f.title;
-  const nomesEmIngles = new Map();
-  if ([titulo, ...[...direcao, ...atores].map((p) => p.name)].some(temOutroAlfabeto)) {
-    const ingles = await consultar(`/movie/${tmdbId}`, { language: 'en-US', append_to_response: 'credits' });
-    for (const p of [...ingles.credits.crew, ...ingles.credits.cast]) nomesEmIngles.set(p.id, p.name);
-    if (temOutroAlfabeto(titulo) && !temOutroAlfabeto(ingles.title)) titulo = ingles.title;
-  }
-  const nomes = (pessoas) => Promise.all(pessoas.map((p) => nomeLatino(p, nomesEmIngles)));
+  const nomes = (pessoas) => Promise.all(pessoas.map(nomeLatino));
 
   return {
     tmdbId: f.id,
-    titulo,
+    titulo: f.title,
     tituloOriginal: f.original_title,
     ano: anoDe(f.release_date),
     diretores: await nomes(direcao),

@@ -51,13 +51,13 @@ Só cores, tamanhos e posições, sem lógica. As cores são variáveis no topo 
 - **Utilidades:** formatar data, número e tempo, e criar elementos na tela (`el`).
 - **Uma função por tela:** `telaLista`, `telaAdicionar`, `telaNovo`, `telaEditar`, `telaFilme`, `telaEstatisticas`, `telaConfig`. Cada uma lê o que precisa e devolve o conteúdo.
 - **`ROTAS` e `navegar`:** funcionam como um `EVALUATE` ou `case`. O final do endereço (`#/estatisticas`, por exemplo) decide qual função chamar.
-- **`renovarDadosAntigos`:** ao abrir, busca de novo os dados do TMDB com mais de 5 meses, pois os termos deles proíbem guardá-los por mais de 6. Sua data, nota e comentários não mudam. Para isso, é preciso abrir o app com internet e chave de vez em quando.
+- **`renovarDadosAntigos`:** ao abrir, busca de novo os dados do TMDB com mais de 5 meses, pois os termos deles proíbem guardá-los por mais de 6. Sua data, nota e comentários não mudam. Também passa para o inglês, uma vez, os registros feitos quando os dados vinham em português. Para isso, é preciso abrir o app com internet e chave de vez em quando.
 
 ### `js/banco.js` — acesso aos dados
 É a `FILE-CONTROL` com as rotinas de `READ`, `WRITE` e `DELETE`. O IndexedDB se parece com um arquivo `INDEXED` (VSAM KSDS) com `RECORD KEY IS ID`. As gravações usam transação: ou tudo entra, ou nada entra. A chave do TMDB fica em outro lugar, o `localStorage`, longe dos filmes.
 
 ### `js/tmdb.js` — conversa com o TMDB
-É como um subprograma que recebe um título e devolve uma lista. Ele monta o endereço, envia a chave, trata erros e converte a resposta para o nosso leiaute de registro. Só este módulo fala com a API. Se um nome vier em outro alfabeto, usa a versão em inglês; se ela também vier em cirílico, converte letra por letra com uma tabela, como um `INSPECT CONVERTING` em que uma letra pode virar várias (`ж` → `zh`).
+É como um subprograma que recebe um título e devolve uma lista. Ele monta o endereço, envia a chave, trata erros e converte a resposta para o nosso leiaute de registro. Só este módulo fala com a API. Os dados vêm sempre em inglês (constante `IDIOMA`). Se um nome ainda vier em cirílico, converte letra por letra com uma tabela, como um `INSPECT CONVERTING` em que uma letra pode virar várias (`ж` → `zh`).
 
 ### `js/backup.js` — exportar e importar
 `CAMPOS` é o leiaute com a regra de cada campo, como uma crítica de entrada em lote. Na exportação, só saem os campos do leiaute, por isso a chave não vai junto. Na importação, um erro recusa o lote inteiro. A mescla é um *balanced line* por `ID`: o novo entra; no repetido, vale o alterado por último; nada é apagado. Por consequência, um filme que você excluiu volta se importar um backup antigo que o contenha.
