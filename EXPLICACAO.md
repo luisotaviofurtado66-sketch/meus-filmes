@@ -29,6 +29,7 @@ Cada vez que você vê um filme, um registro é gravado. Em COBOL, seria mais ou
    05 TITULO, TITULO-ORIGINAL, ANO, DURACAO, SINOPSE, CARTAZ
    05 DIRETORES, ELENCO, GENEROS     (tabelas)
    05 DATA-VISTA      AAAA-MM-DD, ou vazio
+   05 ONDE            'cinema', 'streaming' ou vazio
    05 NOTA            0,5 a 5, ou nulo
    05 COMENTARIOS
    05 PREMIOS         (tabela: nome, ano, venceu, quem) e data da busca

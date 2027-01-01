@@ -60,12 +60,15 @@ function estrelas(nota) {
   return el('span', { class: 'estrelas', role: 'img', 'aria-label': `Rated ${textoNota(nota ?? 0)} out of 5` }, '★★★★★', cheias);
 }
 
+// Onde o filme foi visto. O texto vazio significa "não informado".
+const LUGARES = { cinema: 'Cinema', streaming: 'Streaming' };
+
 const campo = (id, rotulo, controle) => el('div', { class: 'campo' }, el('label', { for: id }, rotulo), controle);
 
 // -------------------------------------------------------------- tela: lista
 
 // Os filtros ficam na memória para continuarem valendo ao voltar da ficha.
-const filtros = { texto: '', genero: '', ano: '', nota: '', ordem: 'data' };
+const filtros = { texto: '', genero: '', ano: '', onde: '', nota: '', ordem: 'data' };
 
 const ORDENS = {
   data: ['Recently watched', (a, b) => b.dataVista.localeCompare(a.dataVista) || b.alteradoEm - a.alteradoEm],
@@ -81,6 +84,7 @@ function filtrar(registros) {
     return palavras.every((p) => tudo.includes(p))
       && (!filtros.genero || r.generos.includes(filtros.genero))
       && (!filtros.ano || r.dataVista.startsWith(filtros.ano))
+      && (!filtros.onde || r.onde === filtros.onde)
       && (!filtros.nota || (r.nota ?? 0) >= Number(filtros.nota));
   }).sort(ORDENS[filtros.ordem][1]);
 }
@@ -137,6 +141,7 @@ async function telaLista() {
     el('div', { class: 'filtros' },
       seletor('genero', 'Genre', [['', 'All'], ...generos.map((g) => [g, g])]),
       seletor('ano', 'Watched in', [['', 'Any year'], ...anos.map((a) => [a, a])]),
+      seletor('onde', 'Where', [['', 'Anywhere'], ...Object.entries(LUGARES)]),
       seletor('nota', 'Rating', [['', 'Any'], ['5', '5'], ['4', '4 or more'], ['3', '3 or more'], ['2', '2 or more']]),
       seletor('ordem', 'Sort by', Object.entries(ORDENS).map(([valor, [texto]]) => [valor, texto]))),
     contagem,
@@ -232,8 +237,10 @@ function entradaDeNota(inicial) {
   return { elemento, valor: () => nota };
 }
 
-function formulario(filme, { dataVista, nota, comentarios }, aoSalvar) {
+function formulario(filme, { dataVista, onde, nota, comentarios }, aoSalvar) {
   const data = el('input', { id: 'data', type: 'date', value: dataVista, max: hoje() });
+  const lugar = el('select', { id: 'onde' }, [['', 'Not specified'], ...Object.entries(LUGARES)]
+    .map(([valor, rotulo]) => el('option', { value: valor, selected: valor === (onde ?? '') }, rotulo)));
   const entrada = entradaDeNota(nota);
   const texto = el('textarea', { id: 'comentarios' });
   texto.value = comentarios;
@@ -243,7 +250,7 @@ function formulario(filme, { dataVista, nota, comentarios }, aoSalvar) {
       evento.preventDefault();
       salvar.disabled = true; // evita gravar duas vezes com toque duplo
       try {
-        await aoSalvar({ dataVista: data.value, nota: entrada.valor(), comentarios: texto.value.trim() });
+        await aoSalvar({ dataVista: data.value, onde: lugar.value, nota: entrada.valor(), comentarios: texto.value.trim() });
       } catch (erro) {
         console.error(erro);
         avisar('Could not save. Check the free space on your device.');
@@ -252,6 +259,7 @@ function formulario(filme, { dataVista, nota, comentarios }, aoSalvar) {
     },
   },
   campo('data', 'Date watched (leave empty if you don’t remember)', data),
+  campo('onde', 'Where I watched it', lugar),
   entrada.elemento,
   campo('comentarios', 'Comments', texto),
   el('div', { class: 'botoes' }, salvar,
@@ -280,7 +288,7 @@ async function telaNovo(tmdbId) {
     cabecalho(filme),
     vezes.length > 0 && el('p', {}, el('strong', {}, 'You already logged this movie: '),
       vezes.map((r) => dataPorExtenso(r.dataVista)).join('; '), '. Saving adds another entry.'),
-    formulario(filme, { dataVista: hoje(), nota: null, comentarios: '' }, async (meus) => {
+    formulario(filme, { dataVista: hoje(), onde: '', nota: null, comentarios: '' }, async (meus) => {
       const registro = { ...filme, ...meus, id: crypto.randomUUID(), alteradoEm: Date.now() };
       await banco.gravar(registro);
       ultimaBusca = '';
@@ -368,6 +376,7 @@ async function telaFilme(id) {
     cabecalho(r),
     el('dl', {},
       el('dt', {}, 'Watched on'), el('dd', {}, dataPorExtenso(r.dataVista)),
+      r.onde && [el('dt', {}, 'Where'), el('dd', {}, LUGARES[r.onde])],
       el('dt', {}, 'My rating'), el('dd', {}, r.nota === null ? 'Not rated' : [estrelas(r.nota), ` ${textoNota(r.nota)}`]),
       r.comentarios && [el('dt', {}, 'My comments'), el('dd', { class: 'comentario' }, r.comentarios)]),
     el('div', { class: 'botoes' },
@@ -418,6 +427,7 @@ async function telaEstatisticas() {
       bloco('Total time', e.minutos < 60 ? `${e.minutos} min` : `${numero(Math.round(e.minutos / 60))} h`),
       bloco('Average rating', e.media === null ? '–' : numero(e.media, 1))),
     ...grafico('By year watched', e.porAno),
+    ...grafico('Cinema or streaming', e.porLugar.map(([lugar, total]) => [LUGARES[lugar] ?? 'Not specified', total])),
     ...grafico('Most watched genres', e.porGenero),
     ...grafico('Most watched directors', e.porDiretor),
   ];
