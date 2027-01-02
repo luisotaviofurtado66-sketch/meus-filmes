@@ -46,7 +46,7 @@ export async function buscarFilmes(titulo, pagina, sinal) {
     temMais: r.page < r.total_pages,
     filmes: r.results.map((f) => ({
       tmdbId: f.id,
-      titulo: f.title,
+      titulo: tituloLatino(f.title),
       tituloOriginal: f.original_title,
       ano: anoDe(f.release_date),
       cartaz: f.poster_path ?? '',
@@ -69,6 +69,9 @@ const deCirilico = (texto) => [...texto.normalize('NFC')].map((letra) => {
   if (troca === undefined) return letra;
   return letra === letra.toLowerCase() ? troca : troca.charAt(0).toUpperCase() + troca.slice(1);
 }).join('');
+
+// Título sem tradução no TMDB vem no alfabeto original.
+const tituloLatino = (titulo) => (temOutroAlfabeto(titulo) ? deCirilico(titulo) : titulo);
 
 // Mesmo em inglês, o TMDB às vezes só tem o nome no alfabeto original. Aqui se
 // tenta a conversão do cirílico e, depois, os apelidos da pessoa no TMDB.
@@ -95,16 +98,49 @@ export async function detalhesDoFilme(tmdbId) {
 
   return {
     tmdbId: f.id,
-    titulo: f.title,
+    titulo: tituloLatino(f.title),
     tituloOriginal: f.original_title,
     ano: anoDe(f.release_date),
     diretores: await nomes(direcao),
+    idsDiretores: direcao.map((p) => p.id), // mesma ordem dos nomes
     elenco: await nomes(atores),
+    idsElenco: atores.map((p) => p.id),
     duracao: f.runtime || null,
     generos: f.genres.map((g) => g.name),
     sinopse: f.overview ?? '',
     cartaz: f.poster_path ?? '',
     tmdbEm: Date.now(), // quando estes dados foram obtidos
+  };
+}
+
+// Dados de uma pessoa e sua carreira no cinema, do filme mais novo ao mais antigo.
+export async function detalhesDaPessoa(pessoaId) {
+  const p = await consultar(`/person/${pessoaId}`, { language: IDIOMA, append_to_response: 'movie_credits' });
+
+  // Quem dirige e atua no mesmo filme aparece em várias linhas: junta por filme.
+  const filmes = new Map();
+  const juntar = (credito, papel) => {
+    if (!filmes.has(credito.id)) {
+      filmes.set(credito.id, {
+        tmdbId: credito.id, titulo: tituloLatino(credito.title), data: credito.release_date ?? '', papeis: [],
+      });
+    }
+    const { papeis } = filmes.get(credito.id);
+    if (!papeis.includes(papel)) papeis.push(papel);
+  };
+  for (const c of p.movie_credits.crew) if (c.job !== 'Thanks') juntar(c, c.job);
+  for (const c of p.movie_credits.cast) juntar(c, c.character ? `as ${deCirilico(c.character)}` : 'Cast');
+
+  return {
+    nome: await nomeLatino(p),
+    foto: p.profile_path ?? '',
+    area: p.known_for_department ?? '',
+    nascimento: p.birthday ?? '',
+    morte: p.deathday ?? '',
+    local: p.place_of_birth ?? '',
+    biografia: p.biography ?? '',
+    filmes: [...filmes.values()].sort((a, b) => b.data.localeCompare(a.data))
+      .map(({ data, ...filme }) => ({ ...filme, ano: anoDe(data) })),
   };
 }
 

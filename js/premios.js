@@ -1,18 +1,27 @@
 // PRÊMIOS: histórico de premiações, buscado no Wikidata.
 // O TMDB não fornece prêmios. O Wikidata é o banco de dados aberto ligado à
-// Wikipédia: é gratuito, não pede chave e conhece o código do TMDB (P4947).
+// Wikipédia: é gratuito, não pede chave e conhece os códigos do TMDB: P4947 para filmes e P4985 para pessoas.
 
 const SERVICO = 'https://query.wikidata.org/sparql';
 
-// Consulta em SPARQL, parecida com SQL. Os quatro blocos unidos por UNION são:
-// prêmios do filme, indicações do filme e, registrados na ficha de uma pessoa,
-// prêmios e indicações dela por causa deste filme.
-const consulta = (tmdbId) => `SELECT DISTINCT ?won ?award ?awardLabel ?date ?eventDate ?who ?whoLabel WHERE {
-  ?film wdt:P4947 "${Number(tmdbId)}".
+// Consultas em SPARQL, parecida com SQL. Cada uma tem quatro blocos unidos por
+// UNION. Do filme: prêmios, indicações e, registrados na ficha de uma pessoa,
+// prêmios e indicações dela por causa deste filme. Aqui, "who" é a pessoa.
+const BLOCOS_FILME = (id) => `?film wdt:P4947 "${id}".
   { ?film p:P166 ?s. ?s ps:P166 ?award. BIND(true AS ?won) OPTIONAL { ?s pq:P1346 ?who } }
   UNION { ?film p:P1411 ?s. ?s ps:P1411 ?award. BIND(false AS ?won) OPTIONAL { ?s pq:P2453 ?who } }
   UNION { ?s pq:P1686 ?film; ps:P166 ?award. ?who p:P166 ?s. BIND(true AS ?won) }
-  UNION { ?s pq:P1686 ?film; ps:P1411 ?award. ?who p:P1411 ?s. BIND(false AS ?won) }
+  UNION { ?s pq:P1686 ?film; ps:P1411 ?award. ?who p:P1411 ?s. BIND(false AS ?won) }`;
+
+// Da pessoa: o mesmo, no sentido inverso. Aqui, "who" é a obra premiada.
+const BLOCOS_PESSOA = (id) => `?person wdt:P4985 "${id}".
+  { ?person p:P166 ?s. ?s ps:P166 ?award. BIND(true AS ?won) OPTIONAL { ?s pq:P1686 ?who } }
+  UNION { ?person p:P1411 ?s. ?s ps:P1411 ?award. BIND(false AS ?won) OPTIONAL { ?s pq:P1686 ?who } }
+  UNION { ?s pq:P1346 ?person; ps:P166 ?award. ?who p:P166 ?s. BIND(true AS ?won) }
+  UNION { ?s pq:P2453 ?person; ps:P1411 ?award. ?who p:P1411 ?s. BIND(false AS ?won) }`;
+
+const consulta = (blocos) => `SELECT DISTINCT ?won ?award ?awardLabel ?date ?eventDate ?who ?whoLabel WHERE {
+  ${blocos}
   MINUS { ?s wikibase:rank wikibase:DeprecatedRank }
   OPTIONAL { ?s pq:P585 ?date }
   OPTIONAL { ?s pq:P805/wdt:P585 ?eventDate }
@@ -36,7 +45,7 @@ export function organizar(linhas) {
     const pessoa = l.whoLabel?.value;
     if (!semNome(pessoa) && !quem.includes(pessoa)) quem.push(pessoa);
   }
-  // Quem venceu também foi indicado: a indicação só fica se citar outra pessoa.
+  // Quem venceu também foi indicado: a indicação só fica se citar outra pessoa ou obra.
   for (const [chave, item] of itens) {
     const vitoria = !item.venceu && itens.get(chave.replace(/false$/, 'true'));
     if (!vitoria) continue;
@@ -50,15 +59,18 @@ export function organizar(linhas) {
 const jaBuscados = new Map(); // evita repetir a consulta enquanto o app está aberto
 
 // Devolve { em: quando foi buscado, lista: [...] }.
-export async function buscarPremios(tmdbId) {
-  if (!jaBuscados.has(tmdbId)) {
+async function buscar(blocos) {
+  if (!jaBuscados.has(blocos)) {
     const url = new URL(SERVICO);
     url.searchParams.set('format', 'json');
-    url.searchParams.set('query', consulta(tmdbId));
+    url.searchParams.set('query', consulta(blocos));
     const resposta = await fetch(url, { signal: AbortSignal.timeout(30000) });
     if (!resposta.ok) throw new Error(`Wikidata: erro ${resposta.status}`);
     const dados = await resposta.json();
-    jaBuscados.set(tmdbId, { em: Date.now(), lista: organizar(dados.results.bindings) });
+    jaBuscados.set(blocos, { em: Date.now(), lista: organizar(dados.results.bindings) });
   }
-  return jaBuscados.get(tmdbId);
+  return jaBuscados.get(blocos);
 }
+
+export const buscarPremios = (tmdbId) => buscar(BLOCOS_FILME(Number(tmdbId)));
+export const buscarPremiosDaPessoa = (pessoaId) => buscar(BLOCOS_PESSOA(Number(pessoaId)));

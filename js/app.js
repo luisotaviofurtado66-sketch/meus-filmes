@@ -1,7 +1,7 @@
 // APP: programa principal. Desenha as telas e reage aos toques do usuário.
 import * as banco from './banco.js';
 import * as tmdb from './tmdb.js';
-import { buscarPremios } from './premios.js';
+import { buscarPremios, buscarPremiosDaPessoa } from './premios.js';
 import { montarBackup, lerBackup, compararBackup } from './backup.js';
 import { calcular } from './estatisticas.js';
 
@@ -43,9 +43,9 @@ function hoje() { // data local; toISOString daria a data de Greenwich
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 }
 
-function cartaz(filme, tamanho = 'w342') {
+function cartaz(filme, tamanho = 'w342', semFoto = 'No poster') {
   const moldura = el('div', { class: 'cartaz' });
-  const semImagem = () => moldura.replaceChildren('No poster');
+  const semImagem = () => moldura.replaceChildren(semFoto);
   if (filme.cartaz) {
     moldura.append(el('img', {
       src: tmdb.enderecoCartaz(filme.cartaz, tamanho), alt: '', loading: 'lazy', crossorigin: 'anonymous', onerror: semImagem,
@@ -237,6 +237,10 @@ function entradaDeNota(inicial) {
   return { elemento, valor: () => nota };
 }
 
+// Guarda o que foi digitado em um filme ainda não salvo, para não se perder
+// quando o usuário visita a página de um ator e volta.
+let rascunho;
+
 function formulario(filme, { dataVista, onde, nota, comentarios }, aoSalvar) {
   const data = el('input', { id: 'data', type: 'date', value: dataVista, max: hoje() });
   const lugar = el('select', { id: 'onde' }, [['', 'Not specified'], ...Object.entries(LUGARES)]
@@ -245,12 +249,15 @@ function formulario(filme, { dataVista, onde, nota, comentarios }, aoSalvar) {
   const texto = el('textarea', { id: 'comentarios' });
   texto.value = comentarios;
   const salvar = el('button', { class: 'principal' }, 'Save');
-  return el('form', {
+  const valores = () => ({
+    dataVista: data.value, onde: lugar.value, nota: entrada.valor(), comentarios: texto.value.trim(),
+  });
+  const form = el('form', {
     onsubmit: async (evento) => {
       evento.preventDefault();
       salvar.disabled = true; // evita gravar duas vezes com toque duplo
       try {
-        await aoSalvar({ dataVista: data.value, onde: lugar.value, nota: entrada.valor(), comentarios: texto.value.trim() });
+        await aoSalvar(valores());
       } catch (erro) {
         console.error(erro);
         avisar('Could not save. Check the free space on your device.');
@@ -263,7 +270,8 @@ function formulario(filme, { dataVista, onde, nota, comentarios }, aoSalvar) {
   entrada.elemento,
   campo('comentarios', 'Comments', texto),
   el('div', { class: 'botoes' }, salvar,
-    el('button', { type: 'button', onclick: () => history.back() }, 'Cancel')));
+    el('button', { type: 'button', onclick: () => { rascunho = undefined; history.back(); } }, 'Cancel')));
+  return { form, valores };
 }
 
 function cabecalho(filme) {
@@ -275,26 +283,36 @@ function cabecalho(filme) {
       filme.generos.length > 0 && el('p', {}, filme.generos.join(', '))));
 }
 
+// Nomes separados por vírgula; cada um leva à página da pessoa. Registros
+// antigos podem ainda não ter os códigos: aí o nome fica sem link.
+const nomesComLink = (nomes, ids) => (nomes.length ? nomes.flatMap((nome, i) => [
+  i > 0 && ', ', ids?.[i] ? el('a', { href: `#/pessoa/${ids[i]}` }, nome) : nome]) : 'Unknown');
+
 const dadosDoFilme = (filme) => el('dl', {},
-  el('dt', {}, 'Director'), el('dd', {}, filme.diretores.join(', ') || 'Unknown'),
-  el('dt', {}, 'Main cast'), el('dd', {}, filme.elenco.join(', ') || 'Unknown'),
+  el('dt', {}, 'Director'), el('dd', { class: 'nomes' }, nomesComLink(filme.diretores, filme.idsDiretores)),
+  el('dt', {}, 'Main cast'), el('dd', { class: 'nomes' }, nomesComLink(filme.elenco, filme.idsElenco)),
   el('dt', {}, 'Overview'), el('dd', {}, filme.sinopse || 'Not available.'));
 
 async function telaNovo(tmdbId) {
   const [filme, registros] = await Promise.all([tmdb.detalhesDoFilme(tmdbId), banco.lerTodos()]);
   const vezes = registros.filter((r) => r.tmdbId === filme.tmdbId)
     .sort((a, b) => b.dataVista.localeCompare(a.dataVista));
+  const inicial = rascunho?.tmdbId === filme.tmdbId ? rascunho.valores()
+    : { dataVista: hoje(), onde: '', nota: null, comentarios: '' };
+  const { form, valores } = formulario(filme, inicial, async (meus) => {
+    const registro = { ...filme, ...meus, id: crypto.randomUUID(), alteradoEm: Date.now() };
+    await banco.gravar(registro);
+    rascunho = undefined;
+    ultimaBusca = '';
+    avisar('Movie saved.');
+    location.replace(`#/filme/${registro.id}`);
+  });
+  rascunho = { tmdbId: filme.tmdbId, valores };
   return [
     cabecalho(filme),
     vezes.length > 0 && el('p', {}, el('strong', {}, 'You already logged this movie: '),
       vezes.map((r) => dataPorExtenso(r.dataVista)).join('; '), '. Saving adds another entry.'),
-    formulario(filme, { dataVista: hoje(), onde: '', nota: null, comentarios: '' }, async (meus) => {
-      const registro = { ...filme, ...meus, id: crypto.randomUUID(), alteradoEm: Date.now() };
-      await banco.gravar(registro);
-      ultimaBusca = '';
-      avisar('Movie saved.');
-      location.replace(`#/filme/${registro.id}`);
-    }),
+    form,
     dadosDoFilme(filme),
   ];
 }
@@ -312,7 +330,7 @@ async function telaEditar(id) {
     await banco.gravar({ ...r, ...meus, alteradoEm: Date.now() });
     avisar('Changes saved.');
     history.back();
-  })];
+  }).form];
 }
 
 // --------------------------------------------------------------- premiações
@@ -328,7 +346,7 @@ async function atualizarPremios(registro) {
 }
 
 function listaDePremios({ lista }) {
-  if (!lista.length) return [el('p', {}, 'No awards found on Wikidata for this movie.')];
+  if (!lista.length) return [el('p', {}, 'No awards found on Wikidata.')];
   const vitorias = lista.filter((p) => p.venceu).length;
   const outras = lista.length - vitorias;
   const resumo = [
@@ -337,7 +355,7 @@ function listaDePremios({ lista }) {
   ].filter(Boolean).join(' · ');
   return [
     el('p', {}, el('strong', {}, resumo)),
-    el('ul', { class: 'premios' }, lista.map((p) => el('li', {},
+    el('ul', { class: 'linhas' }, lista.map((p) => el('li', {},
       el('span', { class: 'fraco' }, p.ano ?? '–'),
       el('span', {},
         el('strong', {}, p.nome),
@@ -365,6 +383,60 @@ async function completarPremios() {
   if (!navigator.onLine) return;
   const faltam = (await banco.lerTodos()).filter((r) => !r.premios || r.premios.em < Date.now() - 150 * DIA);
   for (const r of faltam) await atualizarPremios(r); // um erro interrompe; continua na próxima abertura
+}
+
+// ------------------------------------------------------------- tela: pessoa
+
+function idade(nascimento, ate) {
+  const [a, b] = [nascimento, ate].map((d) => d.split('-').map(Number));
+  return b[0] - a[0] - (b[1] < a[1] || (b[1] === a[1] && b[2] < a[2]) ? 1 : 0);
+}
+
+// Lista de filmes da carreira. Mostra 20 e, se houver mais, um botão para o resto.
+function carreira(filmes, registros) {
+  const vistos = new Map(registros.map((r) => [r.tmdbId, r.id]));
+  const linha = (f) => el('li', {},
+    el('span', { class: 'fraco' }, f.ano ?? '–'),
+    el('span', {},
+      el('a', { href: vistos.has(f.tmdbId) ? `#/filme/${vistos.get(f.tmdbId)}` : `#/novo/${f.tmdbId}` }, f.titulo),
+      el('span', { class: 'fraco' }, f.papeis.join(', ')),
+      vistos.has(f.tmdbId) && el('span', { class: 'visto' }, '✓ In my movies')));
+  const lista = el('ul', { class: 'linhas' }, filmes.slice(0, 20).map(linha));
+  const resto = filmes.slice(20);
+  const mais = resto.length > 0 && el('button', {
+    type: 'button', onclick: () => { lista.append(...resto.map(linha)); mais.remove(); },
+  }, `Show all ${numero(filmes.length)}`);
+  return [lista, mais];
+}
+
+async function telaPessoa(id) {
+  const [p, registros] = await Promise.all([tmdb.detalhesDaPessoa(id), banco.lerTodos()]);
+  const premios = el('div', {}, el('p', { class: 'fraco', role: 'status' }, 'Loading awards…'));
+  buscarPremiosDaPessoa(id).then((r) => premios.replaceChildren(...listaDePremios(r)), (erro) => {
+    console.error(erro);
+    premios.replaceChildren(el('p', { class: 'fraco' }, 'Could not load awards. Try again later.'));
+  });
+  const nasceu = p.nascimento && dataPorExtenso(p.nascimento) + (p.morte ? '' : ` (age ${idade(p.nascimento, hoje())})`);
+  const morreu = p.morte && dataPorExtenso(p.morte) + (p.nascimento ? ` (age ${idade(p.nascimento, p.morte)})` : '');
+  const meus = new Set(registros.filter((r) => p.filmes.some((f) => f.tmdbId === r.tmdbId)).map((r) => r.tmdbId)).size;
+  return [
+    el('div', { class: 'ficha' }, cartaz({ cartaz: p.foto }, 'w185', 'No photo'),
+      el('div', {},
+        el('h1', {}, p.nome),
+        p.area && el('p', { class: 'fraco' }, p.area),
+        el('dl', {},
+          nasceu && [el('dt', {}, 'Born'), el('dd', {}, nasceu)],
+          morreu && [el('dt', {}, 'Died'), el('dd', {}, morreu)],
+          p.local && [el('dt', {}, 'Birthplace'), el('dd', {}, p.local)]))),
+    el('h2', {}, 'Biography'),
+    el('p', { class: 'comentario' }, p.biografia || 'Not available.'),
+    el('h2', {}, 'Awards'), premios,
+    el('h2', {}, 'Movie career'),
+    p.filmes.length ? [
+      el('p', {}, el('strong', {}, `${numero(p.filmes.length)} ${p.filmes.length === 1 ? 'movie' : 'movies'}`),
+        meus > 0 && ` · ${numero(meus)} in my movies`),
+      carreira(p.filmes, registros)] : el('p', {}, 'No movies found.'),
+  ];
 }
 
 // -------------------------------------------------------------- tela: ficha
@@ -453,7 +525,7 @@ async function importar(arquivo) {
   if (!confirm(`Import this backup? New entries: ${novos.length}. Updated entries: ${atualizados.length}. Nothing will be deleted.`)) return;
   await banco.gravarVarios([...novos, ...atualizados]);
   avisar('Backup imported.');
-  localStorage.removeItem(MARCA_INGLES); // o backup pode trazer dados em português
+  localStorage.removeItem(MARCA_DADOS); // o backup pode ser antigo
   renovarDadosAntigos().then(completarPremios).catch(console.error);
 }
 
@@ -560,6 +632,7 @@ const ROTAS = {
   novo: [telaNovo, 'adicionar'],
   filme: [telaFilme, 'lista'],
   editar: [telaEditar, 'lista'],
+  pessoa: [telaPessoa, 'lista'],
   estatisticas: [telaEstatisticas, 'estatisticas'],
   config: [telaConfig, 'config'],
 };
@@ -578,7 +651,7 @@ async function navegar() {
     if (a.dataset.aba === aba) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
-  if (nome === 'novo') tela.replaceChildren(el('p', { role: 'status' }, 'Loading…'));
+  if (nome === 'novo' || nome === 'pessoa') tela.replaceChildren(el('p', { role: 'status' }, 'Loading…'));
 
   let conteudo;
   try {
@@ -593,20 +666,24 @@ async function navegar() {
   enderecoAtual = endereco;
   tela.replaceChildren(...conteudo.flat(Infinity).filter(Boolean));
   document.title = nome ? `${tela.querySelector('h1').textContent} · My Movies` : 'My Movies';
-  scrollTo(0, nome === '' ? rolagens.get(endereco) ?? 0 : 0);
+  // Ao voltar para uma tela já visitada, retoma a posição em que ela estava.
+  const voltando = history.state?.visitada;
+  if (!voltando) history.replaceState({ visitada: true }, '');
+  scrollTo(0, nome === '' || voltando ? rolagens.get(endereco) ?? 0 : 0);
   if (nome === 'adicionar') document.getElementById('titulo')?.focus();
   else tela.focus({ preventScroll: true });
 }
 
 // Os termos do TMDB não permitem guardar dados deles por mais de 6 meses. Ao
 // abrir, o app renova o que tem mais de 5, sem tocar na data, nota e comentários.
-// Sem a marca abaixo, renova todos: há registros de quando os dados vinham em
-// português. A marca é gravada no fim e retirada ao importar um backup.
-const MARCA_INGLES = 'meus-filmes:dados-em-ingles';
+// Sem a marca abaixo, renova todos: há registros antigos, com dados em português
+// ou sem os códigos das pessoas. A marca é gravada no fim e retirada ao importar
+// um backup. Se os dados do TMDB mudarem de novo, basta trocar o número.
+const MARCA_DADOS = 'meus-filmes:dados-v3';
 
 async function renovarDadosAntigos() {
   if (!banco.lerChave() || !navigator.onLine) return;
-  const renovarTodos = !localStorage.getItem(MARCA_INGLES);
+  const renovarTodos = !localStorage.getItem(MARCA_DADOS);
   const limite = Date.now() - 150 * DIA;
   const antigos = (await banco.lerTodos()).filter((r) => renovarTodos || r.tmdbEm < limite);
   for (const { id, tmdbId, cartaz: cartazAntigo } of antigos) {
@@ -621,8 +698,8 @@ async function renovarDadosAntigos() {
     if (atual) await banco.gravar({ ...atual, ...filme });
     if (cartazAntigo) await apagarCartazGuardado(cartazAntigo);
   }
-  localStorage.setItem(MARCA_INGLES, 'sim');
-  if (renovarTodos && antigos.length) avisar('Movie data updated to English.');
+  localStorage.setItem(MARCA_DADOS, 'sim');
+  if (renovarTodos && antigos.length) avisar('Movie data updated.');
 }
 
 async function apagarCartazGuardado(caminho) {

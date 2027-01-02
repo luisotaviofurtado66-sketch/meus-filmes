@@ -132,11 +132,13 @@ dt { font-size: .85rem; color: var(--tinta-fraca); }
 dd { margin: 0 0 .7rem; }
 .comentario { white-space: pre-wrap; }
 
-/* Premiações */
-.premios { list-style: none; margin: 0 0 1rem; padding: 0; }
-.premios li { display: grid; grid-template-columns: 3rem 1fr; gap: .5rem; padding: .6rem 0; border-bottom: 1px solid var(--linha); }
-.premios strong, .premios span span { display: block; }
-.premios strong { font-weight: 600; line-height: 1.35; }
+/* Premiações e carreira: ano à esquerda, texto à direita */
+.linhas { list-style: none; margin: 0 0 1rem; padding: 0; }
+.linhas li { display: grid; grid-template-columns: 3rem 1fr; gap: .5rem; padding: .6rem 0; border-bottom: 1px solid var(--linha); }
+.linhas strong, .linhas a, .linhas span span { display: block; }
+.linhas strong, .linhas a { font-weight: 600; line-height: 1.35; }
+.visto { color: var(--tinta); font-size: .9rem; }
+.nomes { line-height: 1.9; } /* espaço para o dedo acertar cada nome */
 .venceu { color: var(--estrela); font-size: .9rem; font-weight: 650; }
 
 /* Estrelas: uma camada cinza e, por cima, a dourada cortada na largura da nota */
