@@ -14,6 +14,7 @@ const dataValida = (v) => {
   return !isNaN(d) && d.toISOString().startsWith(v);
 };
 
+const idsValidos = (v) => v == null || (Array.isArray(v) && v.every((n) => Number.isInteger(n) && n > 0));
 const premiosValidos = (p) => Number.isInteger(p.em) && Array.isArray(p.lista) && p.lista.every((i) =>
   i && texto(i.nome) && inteiroOuNulo(i.ano) && typeof i.venceu === 'boolean' && listaDeTextos(i.quem));
 
@@ -25,7 +26,9 @@ const CAMPOS = {
   tituloOriginal: texto,
   ano: inteiroOuNulo,
   diretores: listaDeTextos,
+  idsDiretores: idsValidos, // ausentes em backups antigos
   elenco: listaDeTextos,
+  idsElenco: idsValidos,
   duracao: inteiroOuNulo,
   generos: listaDeTextos,
   sinopse: texto,
